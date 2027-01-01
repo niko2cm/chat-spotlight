@@ -3,20 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Twitch Chat Highlight Generator - Halloween Edition</title>
-  
-  <!-- Favicon: Orange Heart -->
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌊</text></svg>">
-  <!-- FontAwesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Inter:wght@400;500;600;700;800;900&family=Rubik:wght@600;700;800&display=swap" rel="stylesheet">
+  <title>Chat Spotlight</title>
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%236f63d9%22/><path d=%22M28 52h44M50 30v44%22 stroke=%22white%22 stroke-width=%2210%22 stroke-linecap=%22round%22/></svg>">
   
   <!-- html2canvas Library for PNG Export -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="./html2canvas.min.js"></script>
 
   <style>
     :root {
@@ -694,35 +686,433 @@
       .theme-switch span { display: none; }
     }
 
+    /* Clean, single-purpose studio chrome */
+    :root {
+      --bg-dark: #0e1015;
+      --card-bg: #171a21;
+      --border-color: #292d37;
+      --accent: #8177df;
+      --accent-hover: #756bd1;
+      --text-main: #f1f2f5;
+      --text-muted: #9aa1af;
+    }
+
+    body,
+    body[data-theme] {
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    header,
+    body[data-theme] header {
+      height: 64px;
+      padding: 0 20px;
+      background: #14171d;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .brand { gap: 10px; }
+    .brand i { display: none; }
+    .brand h1,
+    body[data-theme] .brand h1 {
+      color: #f1f2f5;
+      font-family: inherit;
+      font-size: 16px;
+      letter-spacing: -.01em;
+    }
+
+    .header-actions { gap: 6px; }
+    .btn-download,
+    .btn-header-secondary,
+    body[data-theme] .btn-download,
+    body[data-theme] .btn-header-secondary {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 650;
+      box-shadow: none;
+      text-shadow: none;
+    }
+
+    .btn-header-secondary,
+    body[data-theme] .btn-header-secondary {
+      background: #1b1e25;
+      color: #e7e9ee;
+      border: 1px solid #343945;
+    }
+
+    .btn-download,
+    body[data-theme] .btn-download {
+      background: var(--accent);
+      color: #fff;
+      border: 1px solid var(--accent);
+    }
+
+    .btn-download:hover,
+    body[data-theme] .btn-download:hover { background: var(--accent-hover); }
+
+    main {
+      grid-template-columns: minmax(0, 1fr) 350px;
+      height: calc(100vh - 64px);
+    }
+
+    .preview-stage,
+    body[data-theme] .preview-stage {
+      min-height: 0;
+      background: #101318;
+      border-right: 1px solid var(--border-color);
+      padding: 36px;
+    }
+
+    .canvas-container {
+      max-width: 880px;
+      min-height: 360px;
+      background: #151820;
+      background-image:
+        linear-gradient(#20242d 1px, transparent 1px),
+        linear-gradient(90deg, #20242d 1px, transparent 1px);
+      background-size: 24px 24px;
+      border: 1px solid #292d37;
+      border-radius: 12px;
+      box-shadow: 0 12px 35px rgba(0,0,0,.28);
+    }
+
+    .spotlight-card {
+      background-color: rgba(20,13,30,.92);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 12px;
+      box-shadow: 0 14px 38px rgba(24,20,35,.18);
+    }
+
+    .controls-panel {
+      background: #171a21;
+      border-left: 0;
+      padding: 20px;
+      gap: 0;
+      overflow-y: auto;
+    }
+
+    .editor-tabs {
+      position: sticky;
+      top: -20px;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin: -4px -4px 12px;
+      padding: 4px;
+      background: #171a21;
+      border-bottom: 1px solid #252933;
+    }
+
+    .editor-tab {
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 8px 6px;
+      background: transparent;
+      color: #9198a6;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .editor-tab[aria-selected="true"] {
+      background: #26243a;
+      border-color: #3d385d;
+      color: #e4e0ff;
+    }
+
+    .editor-tab:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .editor-panel[hidden] { display: none !important; }
+
+    .panel-section {
+      gap: 10px;
+      padding: 16px 0;
+      border-bottom: 1px solid #252933;
+    }
+    .panel-section:first-child { padding-top: 4px; }
+    .panel-section:last-child { border-bottom: 0; }
+
+    .section-title,
+    body[data-theme] .section-title {
+      color: #898f9d;
+      font-size: 10px;
+      letter-spacing: .11em;
+      margin-bottom: 2px;
+    }
+
+    label { color: #aab0bc; font-size: 12px; }
+
+    input[type="text"],
+    textarea,
+    select,
+    body[data-theme] input[type="text"],
+    body[data-theme] textarea,
+    body[data-theme] select,
+    body[data-theme] .badge-item,
+    body[data-theme] .switch-row {
+      background: #11141a;
+      border: 1px solid #30343e;
+      border-radius: 7px;
+      color: #eef0f4;
+      box-shadow: none;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus,
+    body[data-theme] input[type="text"]:focus,
+    body[data-theme] textarea:focus,
+    body[data-theme] select:focus {
+      border-color: #8d84df;
+      box-shadow: 0 0 0 3px rgba(111,99,217,.1);
+    }
+
+    .btn-secondary,
+    body[data-theme] .btn-secondary {
+      background: #252932;
+      color: #e8eaf0;
+      border: 1px solid #343945;
+      border-radius: 7px;
+    }
+
+    .badge-item,
+    body[data-theme] .badge-item {
+      background: #11141a;
+      border: 1px solid #30343e;
+    }
+
+    .badge-item-info span,
+    .slider-row span,
+    .footer-credits { color: #7b828e; }
+
+    input[type="range"] { accent-color: var(--accent); }
+    input[type="color"] { border-color: #dfe3e9; }
+
+    #ghostBuddy,
+    #btnTheme,
+    #btnGhost { display: none !important; }
+
+    .footer-credits {
+      border-color: #252933;
+      color: #9198a6;
+      padding-top: 14px;
+      margin-top: 8px;
+    }
+
+    .made-by { color: #d8dbe2; }
+    .heart-icon { color: #f07a9a; }
+    .ai-note-btn { color: #a9a2e8; }
+    .ai-note-btn:hover { color: #d0cbff; }
+    .ai-popup button { color: #fff; }
+    .ai-popup-overlay[hidden] { display: none !important; }
+    .ai-popup-overlay.open { display: flex; }
+
+    .cosmetics-popup {
+      display: flex;
+      flex-direction: column;
+      max-width: 760px;
+      max-height: min(82vh, 760px);
+      padding: 20px;
+      overflow: hidden;
+    }
+
+    .cosmetics-picker-header,
+    .cosmetics-picker-actions,
+    .cosmetics-picker-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cosmetics-picker-header { justify-content: space-between; }
+    .cosmetics-picker-header h3 { margin: 0; }
+    .cosmetics-picker-header .picker-close {
+      width: 34px;
+      height: 34px;
+      border: 1px solid #343945;
+      border-radius: 7px;
+      background: #252932;
+      color: #e8eaf0;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .cosmetics-picker-tabs {
+      margin: 14px 0 10px;
+      border-bottom: 1px solid #30343e;
+    }
+
+    .cosmetics-picker-tabs button {
+      padding: 8px 12px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: none;
+      color: #9aa1af;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .cosmetics-picker-tabs button[aria-selected="true"] {
+      color: #e4e0ff;
+      border-bottom-color: var(--accent);
+    }
+
+    .cosmetics-picker-search { margin-bottom: 10px; }
+    .cosmetics-picker-status {
+      min-height: 20px;
+      margin-bottom: 8px;
+      color: #9aa1af;
+      font-size: 12px;
+    }
+
+    .cosmetics-picker-status button {
+      border: 0;
+      background: none;
+      color: #b9b2ff;
+      font: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .cosmetics-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      min-height: 140px;
+      overflow-y: auto;
+      align-content: start;
+      padding: 2px;
+    }
+
+    .cosmetic-option {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 58px;
+      padding: 8px;
+      border: 1px solid #30343e;
+      border-radius: 8px;
+      background: #11141a;
+      color: #eef0f4;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .cosmetic-option[aria-pressed="true"] {
+      border-color: #8177df;
+      background: #242136;
+    }
+
+    .cosmetic-option:focus-visible,
+    .cosmetics-picker button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .cosmetic-preview {
+      flex: 0 0 38px;
+      width: 38px;
+      height: 38px;
+      border-radius: 6px;
+      background-color: #292d37;
+      background-position: center;
+      background-size: cover;
+    }
+
+    .cosmetic-preview.badge-preview {
+      background-color: transparent;
+      object-fit: contain;
+    }
+
+    .cosmetic-option-name {
+      overflow: hidden;
+      font-size: 12px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+    }
+
+    .cosmetics-picker-actions {
+      justify-content: space-between;
+      padding-top: 12px;
+      margin-top: 10px;
+      border-top: 1px solid #30343e;
+    }
+
+    .cosmetics-picker-actions button {
+      min-height: 36px;
+      padding: 0 12px;
+      border: 1px solid #343945;
+      border-radius: 7px;
+      background: #252932;
+      color: #eef0f4;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .cosmetics-picker-actions .picker-done {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: white;
+    }
+
+    .cosmetics-picker-selection {
+      overflow: hidden;
+      color: #9aa1af;
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; height: auto; }
+      .preview-stage,
+      body[data-theme] .preview-stage {
+        border-right: 0;
+        border-bottom: 1px solid var(--border-color);
+        min-height: 420px;
+        padding: 24px;
+      }
+      .controls-panel { max-height: none; }
+    }
+
+    @media (max-width: 560px) {
+      header { height: 58px; padding: 0 12px; }
+      main { height: auto; }
+      .brand h1 { font-size: 15px; }
+      .btn-header-secondary { width: auto; padding: 0 10px; }
+      .btn-download { width: auto; padding: 0 10px; }
+      .preview-stage { min-height: 330px; padding: 16px; }
+      .canvas-container { min-height: 290px; padding: 16px; }
+      .spotlight-card { width: 88% !important; }
+      .cosmetics-popup { width: calc(100% - 20px); max-height: 88vh; padding: 16px; }
+      .cosmetics-picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cosmetics-picker-selection { display: none; }
+    }
+
   </style>
 </head>
 <body data-theme="normal">
 
-  <!-- Floating Ghost Buddy -->
-  <div id="ghostBuddy">👻</div>
-
   <!-- Header -->
   <header>
     <div class="brand">
-      <i class="fa-solid fa-ghost"></i>
-      <h1>Spooky Chat Highlights 🎃</h1>
+      <i></i>
+      <h1>Chat Spotlight</h1>
     </div>
     <div class="header-actions">
-      <button onclick="cycleTheme()" id="btnTheme" class="btn-header-secondary theme-switch"
-              title="Current theme: Normal. Click to switch theme"
-              aria-label="Current theme: Normal. Click to switch theme">
-        <i class="fa-solid fa-palette"></i><span>Normal</span>
-      </button>
       <button onclick="copyPNG()" id="btnCopy" class="btn-header-secondary" title="Copy highlight image to clipboard">
-        <i class="fa-regular fa-copy"></i>
         <span>Copy</span>
       </button>
-      <button onclick="toggleGhostBuddy(!ghostEnabled)" id="btnGhost" class="btn-header-secondary" aria-pressed="false" title="Toggle ghost cursor buddy">
-        <i class="fa-solid fa-ghost"></i>
-        <span>Ghost</span>
-      </button>
       <button onclick="downloadPNG()" id="btnDownload" class="btn-download">
-        <i class="fa-solid fa-download"></i>
         <span>Download PNG</span>
       </button>
     </div>
@@ -740,12 +1130,12 @@
             <div id="previewBadges" class="badges-container"></div>
             <!-- Username -->
             <span id="previewUsername" class="username" style="color: #ff6b00;">
-              Niko
+              niko
             </span>
           </div>
           <!-- Message -->
           <div id="previewMessage" class="message-text">
-            yo that play was unbelievable!! 🎃👻
+            That play was unreal.
           </div>
         </div>
       </div>
@@ -753,26 +1143,32 @@
 
     <!-- Right Control Sidebar -->
     <section class="controls-panel">
+      <div class="editor-tabs" role="tablist" aria-label="Editor controls">
+        <button class="editor-tab" id="tab-content" type="button" role="tab" aria-controls="panel-content" aria-selected="true" tabindex="0">Message</button>
+        <button class="editor-tab" id="tab-style" type="button" role="tab" aria-controls="panel-style" aria-selected="false" tabindex="-1">Style</button>
+        <button class="editor-tab" id="tab-layout" type="button" role="tab" aria-controls="panel-layout" aria-selected="false" tabindex="-1">Layout</button>
+      </div>
 
+      <div class="editor-panel" id="panel-content" role="tabpanel" aria-labelledby="tab-content">
       <!-- Text Inputs -->
       <div class="panel-section">
         <span class="section-title">Message</span>
         <div class="form-group">
           <label for="inputUsername">Username</label>
-          <input type="text" id="inputUsername" value="Niko" oninput="updateCard()">
+          <input type="text" id="inputUsername" value="niko" oninput="updateCard()">
         </div>
         <div class="form-group">
           <label for="inputMessage">Chat Message</label>
-          <textarea id="inputMessage" rows="3" oninput="updateCard()">yo that play was unbelievable!! 🎃👻</textarea>
+          <textarea id="inputMessage" rows="3" oninput="updateCard()">That play was unreal.</textarea>
         </div>
       </div>
 
       <!-- 7TV Paint Image Link -->
       <div class="panel-section">
-        <span class="section-title">7TV Paint (Image Link)</span>
+        <span class="section-title">7TV Paints</span>
         <div class="form-group">
           <label for="inputPaintUrl">Paint Image URL</label>
-          <input type="text" id="inputPaintUrl" value="https://cdn.7tv.app/paint/01M41S5QTX4S8D71Y810N3W2XG/layer/01M41S5QTX1HWSWKEA40SSHYQS/4x.webp" placeholder="https://cdn.7tv.app/paint/.../4x.webp" oninput="updateCard()">
+          <input type="text" id="inputPaintUrl" placeholder="https://cdn.7tv.app/paint/.../4x.webp" oninput="updateCard()">
         </div>
         <div class="form-group">
           <label for="selectPaintTarget">Apply Paint To</label>
@@ -780,14 +1176,16 @@
             <option value="username">Username Only</option>
             <option value="message">Message Only</option>
             <option value="both">Username & Message</option>
-            <option value="none">Disabled (Solid Color)</option>
+            <option value="none" selected>Disabled (Solid Color)</option>
           </select>
         </div>
+        <button class="btn-secondary" type="button" onclick="openCosmeticsPicker()">Browse 7TV paints &amp; badges</button>
+        <div id="selectedCosmeticsSummary" class="cosmetics-picker-selection" aria-live="polite">No 7TV cosmetics selected</div>
       </div>
 
       <!-- Custom Badges Image URLs -->
       <div class="panel-section">
-        <span class="section-title">Custom Badges (Image Links)</span>
+        <span class="section-title">Custom Badges</span>
         <div class="form-group">
           <label for="inputBadgeUrl">Add Badge Image URL</label>
           <div class="input-btn-row">
@@ -799,10 +1197,12 @@
           <!-- Dynamically populated badge links -->
         </div>
       </div>
+      </div>
 
+      <div class="editor-panel" id="panel-style" role="tabpanel" aria-labelledby="tab-style" hidden>
       <!-- Solid Colors Section -->
       <div class="panel-section">
-        <span class="section-title">Solid Colors (When Paint is Disabled)</span>
+        <span class="section-title">Solid Colors (When Paints Are Disabled)</span>
         <div class="form-group">
           <label>Username Color</label>
           <div class="color-row">
@@ -825,7 +1225,9 @@
           </div>
         </div>
       </div>
+      </div>
 
+      <div class="editor-panel" id="panel-layout" role="tabpanel" aria-labelledby="tab-layout" hidden>
       <!-- Layout & Sizing -->
       <div class="panel-section">
         <span class="section-title">Layout & Sizing</span>
@@ -865,123 +1267,378 @@
           <input type="range" id="sliderRadius" min="0" max="32" value="12" oninput="updateCardStyles()">
         </div>
       </div>
+      </div>
 
-      <!-- Footer / Credits -->
       <div class="footer-credits">
-        <div class="made-by">
-          Made By Niko with love <i class="fa-solid fa-heart heart-icon"></i>
-        </div>
-        <button class="ai-note-btn" onclick="openAiPopup()">made with ai help</button>
+        <div class="made-by">Made by niko2cm with <span class="heart-icon" aria-label="love">&lt;3</span></div>
+        <button class="ai-note-btn" type="button" onclick="openAiPopup()">Made with AI assistance</button>
       </div>
 
     </section>
   </main>
 
-  <!-- AI Help Popup Modal -->
-  <div id="aiPopup" class="ai-popup-overlay" onclick="closeAiPopup(event)">
-    <div class="ai-popup">
-      <h3>About this tool 🎃</h3>
-      <p>This tool was designed and created by Niko, using AI assistance to write clean code, handle image processing, and render 7TV image paints onto text.</p>
-      <button onclick="closeAiPopupDirect()">Got it</button>
-    </div>
+  <div id="aiPopup" class="ai-popup-overlay" hidden aria-hidden="true" onclick="closeAiPopup(event)">
+    <section class="ai-popup" role="dialog" aria-modal="true" aria-labelledby="aiPopupTitle">
+      <h3 id="aiPopupTitle">About AI assistance</h3>
+      <p>AI tools helped with parts of the code and implementation. This note is here to be transparent about that help.</p>
+      <button type="button" onclick="closeAiPopup()">Close</button>
+    </section>
+  </div>
+
+  <div id="cosmeticsPopup" class="ai-popup-overlay" hidden aria-hidden="true" onclick="closeCosmeticsPicker(event)">
+    <section class="ai-popup cosmetics-popup cosmetics-picker" role="dialog" aria-modal="true" aria-labelledby="cosmeticsPickerTitle">
+      <div class="cosmetics-picker-header">
+        <h3 id="cosmeticsPickerTitle">7TV cosmetics</h3>
+        <button class="picker-close" type="button" aria-label="Close picker" onclick="closeCosmeticsPicker()">×</button>
+      </div>
+      <div class="cosmetics-picker-tabs" role="tablist" aria-label="Cosmetic type">
+        <button id="cosmeticsPaintTab" type="button" role="tab" aria-selected="true" aria-controls="cosmeticsGrid" onclick="setCosmeticsTab('paints')">Paints</button>
+        <button id="cosmeticsBadgeTab" type="button" role="tab" aria-selected="false" aria-controls="cosmeticsGrid" onclick="setCosmeticsTab('badges')">Badges</button>
+      </div>
+      <input id="cosmeticsSearch" class="cosmetics-picker-search" type="text" placeholder="Search 7TV cosmetics…" aria-label="Search 7TV cosmetics" oninput="renderCosmeticsPicker()">
+      <div id="cosmeticsPickerStatus" class="cosmetics-picker-status" role="status" aria-live="polite">Loading 7TV cosmetics…</div>
+      <div id="cosmeticsGrid" class="cosmetics-picker-grid" role="tabpanel" aria-labelledby="cosmeticsPaintTab"></div>
+      <div class="cosmetics-picker-actions">
+        <button type="button" onclick="clearCosmeticsSelection()">Clear selection</button>
+        <div id="cosmeticsSelectionCount" class="cosmetics-picker-selection" aria-live="polite"></div>
+        <button class="picker-done" type="button" onclick="closeCosmeticsPicker()">Done</button>
+      </div>
+    </section>
   </div>
 
   <!-- JavaScript Logic -->
   <script>
 
-    // UI theme switch. The chat highlight preview and PNG export are never themed.
-    const availableThemes = ['normal', 'aero', 'halloween'];
-    const themeIcons = {
-      normal: 'fa-moon',
-      aero: 'fa-water',
-      halloween: 'fa-ghost'
-    };
-
-    function setTheme(theme) {
-      if (!availableThemes.includes(theme)) theme = 'normal';
-      document.body.dataset.theme = theme;
-
-      const button = document.getElementById('btnTheme');
-      if (button) {
-        const label = theme.charAt(0).toUpperCase() + theme.slice(1);
-        button.innerHTML = `<i class="fa-solid ${themeIcons[theme]}"></i><span>${label}</span>`;
-        button.title = `Current theme: ${label}. Click to switch theme`;
-        button.setAttribute('aria-label', `Current theme: ${label}. Click to switch theme`);
-      }
-
-      try {
-        localStorage.setItem('chatHighlightTheme', theme);
-      } catch (_) {
-        // The theme still works for this page if storage is unavailable.
-      }
-    }
-
-    function cycleTheme() {
-      const current = document.body.dataset.theme || 'normal';
-      const currentIndex = availableThemes.indexOf(current);
-      setTheme(availableThemes[(currentIndex + 1) % availableThemes.length]);
-    }
-
     // Custom Badge URLs List
-    let customBadges = [
-      'https://static-cdn.jtvnw.net/badges/v1/5527c58c-fb7d-422d-b71b-f309dcb85cc1/2' // Default Broadcaster Badge
-    ];
-
-    // Ghost Buddy State Logic
-    let ghostEnabled = false;
-    const ghostEl = document.getElementById('ghostBuddy');
-    let mouseX = 0, mouseY = 0;
-    let ghostX = 0, ghostY = 0;
+    let customBadges = [];
+    let selectedCatalogBadges = [];
+    let selectedCatalogPaints = [];
+    let availableCosmetics = null;
+    let cosmeticsRequest = null;
+    let cosmeticsTab = 'paints';
+    let cosmeticsPickerReturnFocus = null;
+    const cosmeticsPageSize = 100;
+    let cosmeticsVisibleCount = cosmeticsPageSize;
 
     window.addEventListener('DOMContentLoaded', () => {
-      let savedTheme = 'normal';
-      try { savedTheme = localStorage.getItem('chatHighlightTheme') || 'normal'; } catch (_) {}
-      setTheme(savedTheme);
       renderBadgeListUI();
       updateCard();
       updateCardStyles();
       updateTypography();
-      initGhostBuddy();
-      toggleGhostBuddy(false);
     });
 
-    // Ghost Buddy Following Animation
-    function initGhostBuddy() {
-      document.addEventListener('mousemove', (e) => {
-        mouseX = e.clientX;
-        mouseY = e.clientY;
+    const editorTabs = Array.from(document.querySelectorAll('.editor-tab'));
+
+    function selectEditorTab(name, moveFocus = false) {
+      editorTabs.forEach(tab => {
+        const selected = tab.id === `tab-${name}`;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        document.getElementById(`panel-${tab.id.slice(4)}`).hidden = !selected;
+        if (selected && moveFocus) tab.focus();
+      });
+    }
+
+    editorTabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectEditorTab(tab.id.slice(4)));
+      tab.addEventListener('keydown', event => {
+        let nextIndex;
+        if (event.key === 'ArrowRight') nextIndex = (index + 1) % editorTabs.length;
+        else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + editorTabs.length) % editorTabs.length;
+        else if (event.key === 'Home') nextIndex = 0;
+        else if (event.key === 'End') nextIndex = editorTabs.length - 1;
+        else return;
+
+        event.preventDefault();
+        selectEditorTab(editorTabs[nextIndex].id.slice(4), true);
+      });
+    });
+
+    const cosmeticsQuery = `query ChatSpotlightCosmetics {
+      cosmetics {
+        paints {
+          id name function color angle shape image_url repeat
+          stops { at color }
+          shadows { x_offset y_offset radius color }
+        }
+        badges { id name tooltip tag }
+      }
+    }`;
+
+    async function openCosmeticsPicker() {
+      cosmeticsPickerReturnFocus = document.activeElement;
+      const popup = document.getElementById('cosmeticsPopup');
+      popup.hidden = false;
+      popup.setAttribute('aria-hidden', 'false');
+      requestAnimationFrame(() => popup.classList.add('open'));
+      setCosmeticsTab(cosmeticsTab);
+      updateCosmeticsSelectionCount();
+      document.getElementById('cosmeticsSearch').focus();
+      await loadCosmetics();
+    }
+
+    function closeCosmeticsPicker(event) {
+      const popup = document.getElementById('cosmeticsPopup');
+      if (event && event.target !== popup) return;
+      popup.classList.remove('open');
+      popup.hidden = true;
+      popup.setAttribute('aria-hidden', 'true');
+      if (cosmeticsPickerReturnFocus && typeof cosmeticsPickerReturnFocus.focus === 'function') {
+        cosmeticsPickerReturnFocus.focus();
+      }
+    }
+
+    function setCosmeticsTab(tab) {
+      cosmeticsTab = tab === 'badges' ? 'badges' : 'paints';
+      const paintsSelected = cosmeticsTab === 'paints';
+      document.getElementById('cosmeticsPaintTab').setAttribute('aria-selected', String(paintsSelected));
+      document.getElementById('cosmeticsBadgeTab').setAttribute('aria-selected', String(!paintsSelected));
+      document.getElementById('cosmeticsGrid').setAttribute('aria-labelledby', paintsSelected ? 'cosmeticsPaintTab' : 'cosmeticsBadgeTab');
+      document.getElementById('cosmeticsSearch').placeholder = `Search 7TV ${cosmeticsTab}…`;
+      document.getElementById('cosmeticsSearch').value = '';
+      cosmeticsVisibleCount = cosmeticsPageSize;
+      renderCosmeticsPicker();
+    }
+
+    async function loadCosmetics() {
+      const status = document.getElementById('cosmeticsPickerStatus');
+      if (availableCosmetics) {
+        renderCosmeticsPicker();
+        return;
+      }
+      if (cosmeticsRequest) return cosmeticsRequest;
+
+      status.textContent = 'Loading paints and badges from 7TV…';
+      cosmeticsRequest = (async () => {
+        try {
+          const response = await fetch('https://7tv.io/v3/gql', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: cosmeticsQuery })
+          });
+          if (!response.ok) throw new Error(`7TV returned HTTP ${response.status}.`);
+          const result = await response.json();
+          if (result.errors?.length) throw new Error(result.errors.map(error => error.message).join(' '));
+          const cosmetics = result.data?.cosmetics;
+          if (!Array.isArray(cosmetics?.paints) || !Array.isArray(cosmetics?.badges)) {
+            throw new Error('7TV returned an unexpected cosmetics response.');
+          }
+          availableCosmetics = {
+            paints: cosmetics.paints.filter(paint => paint && paint.id && paint.name && getCosmeticPaintCss(paint)),
+            badges: cosmetics.badges.filter(badge => badge && badge.id && badge.name)
+          };
+          renderCosmeticsPicker();
+        } catch (error) {
+          console.error('Could not load 7TV cosmetics:', error);
+          status.replaceChildren(
+            document.createTextNode(`Could not load 7TV cosmetics. ${error.message || 'Check your connection.'} `)
+          );
+          const retry = document.createElement('button');
+          retry.type = 'button';
+          retry.textContent = 'Try again';
+          retry.addEventListener('click', loadCosmetics);
+          status.appendChild(retry);
+        } finally {
+          cosmeticsRequest = null;
+        }
+      })();
+
+      return cosmeticsRequest;
+    }
+
+    function getCosmeticPaintCss(paint) {
+      const paintFunction = String(paint.function || '').toUpperCase();
+      if (paintFunction === 'URL') {
+        const url = safeAssetUrl(paint.image_url);
+        if (url) return `url("${url}")`;
+      }
+
+      const stops = Array.isArray(paint.stops) ? paint.stops : [];
+      if (!stops.length) {
+        if (paint.color !== null && paint.color !== undefined && Number.isFinite(Number(paint.color))) {
+          const color = rgbaFrom7tv(paint.color);
+          return `linear-gradient(${color}, ${color})`;
+        }
+        return '';
+      }
+      const cssStops = stops.map(stop => `${rgbaFrom7tv(stop.color)} ${Number(stop.at) * 100}%`).join(', ');
+      const repeating = paint.repeat ? 'repeating-' : '';
+      if (paintFunction === 'LINEAR_GRADIENT') {
+        return `${repeating}linear-gradient(${Number(paint.angle) || 0}deg, ${cssStops})`;
+      }
+      if (paintFunction === 'RADIAL_GRADIENT') {
+        return `${repeating}radial-gradient(${paint.shape === 'ellipse' ? 'ellipse' : 'circle'}, ${cssStops})`;
+      }
+      if (paint.color !== null && paint.color !== undefined && Number.isFinite(Number(paint.color))) {
+        const color = rgbaFrom7tv(paint.color);
+        return `linear-gradient(${color}, ${color})`;
+      }
+      return '';
+    }
+
+    function rgbaFrom7tv(value) {
+      const color = Number(value);
+      if (!Number.isFinite(color)) return 'rgba(255, 255, 255, 1)';
+      const packed = color >>> 0;
+      const r = (packed >>> 24) & 255;
+      const g = (packed >>> 16) & 255;
+      const b = (packed >>> 8) & 255;
+      const a = (packed & 255) / 255;
+      return `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
+    }
+
+    function getCosmeticPaintFilter(paints) {
+      return paints.flatMap(paint => (Array.isArray(paint.shadows) ? paint.shadows : [])
+        .map(shadow => `drop-shadow(${Number(shadow.x_offset) || 0}px ${Number(shadow.y_offset) || 0}px ${Number(shadow.radius) || 0}px ${rgbaFrom7tv(shadow.color)})`))
+        .join(' ');
+    }
+
+    function safeAssetUrl(value) {
+      if (typeof value !== 'string' || !value.trim()) return '';
+      try {
+        const url = new URL(value.trim(), location.href);
+        return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function cosmeticIsSelected(type, cosmetic) {
+      const selected = type === 'paints' ? selectedCatalogPaints : selectedCatalogBadges;
+      return selected.some(item => item.id === cosmetic.id);
+    }
+
+    function renderCosmeticsPicker() {
+      const grid = document.getElementById('cosmeticsGrid');
+      const status = document.getElementById('cosmeticsPickerStatus');
+      grid.replaceChildren();
+      if (!availableCosmetics) return;
+
+      const search = document.getElementById('cosmeticsSearch').value.trim().toLowerCase();
+      const items = availableCosmetics[cosmeticsTab]
+        .filter(item => [item.name, item.id, item.tooltip, item.tag]
+          .some(value => String(value || '').toLowerCase().includes(search)))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      const visible = items.slice(0, cosmeticsVisibleCount);
+      status.textContent = items.length
+        ? `Showing ${visible.length} of ${items.length} ${cosmeticsTab}. Select as many as you like.`
+        : `No ${cosmeticsTab} match that search.`;
+
+      visible.forEach(item => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'cosmetic-option';
+        button.setAttribute('aria-pressed', String(cosmeticIsSelected(cosmeticsTab, item)));
+        button.title = `${item.name}${item.tooltip ? ` — ${item.tooltip}` : ''}`;
+        button.addEventListener('click', () => toggleCosmetic(cosmeticsTab, item));
+
+        let preview;
+        if (cosmeticsTab === 'badges') {
+          preview = document.createElement('img');
+          preview.className = 'cosmetic-preview badge-preview';
+          preview.alt = '';
+          preview.loading = 'lazy';
+          preview.src = `https://cdn.7tv.app/badge/${encodeURIComponent(item.id)}/4x.webp`;
+          preview.onerror = () => { preview.style.visibility = 'hidden'; };
+        } else {
+          preview = document.createElement('span');
+          preview.className = 'cosmetic-preview';
+          const background = getCosmeticPaintCss(item);
+          if (background) preview.style.backgroundImage = background;
+          if (item.color !== null && item.color !== undefined && Number.isFinite(Number(item.color))) {
+            preview.style.backgroundColor = rgbaFrom7tv(item.color);
+          }
+        }
+
+        const name = document.createElement('span');
+        name.className = 'cosmetic-option-name';
+        name.textContent = item.name;
+        button.append(preview, name);
+        grid.appendChild(button);
       });
 
-      function animateGhost() {
-        if (ghostEnabled) {
-          // Smooth floating / trailing animation toward mouse position
-          ghostX += (mouseX + 15 - ghostX) * 0.1;
-          ghostY += (mouseY + 15 - ghostY) * 0.1;
-
-          // Flip ghost depending on movement direction
-          const flip = mouseX < ghostX ? 'scaleX(-1)' : 'scaleX(1)';
-          ghostEl.style.transform = `translate3d(${ghostX}px, ${ghostY}px, 0) ${flip}`;
-        }
-        requestAnimationFrame(animateGhost);
+      if (visible.length < items.length) {
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'cosmetic-option';
+        more.textContent = `Show next ${Math.min(cosmeticsPageSize, items.length - visible.length)}`;
+        more.addEventListener('click', () => {
+          cosmeticsVisibleCount += cosmeticsPageSize;
+          renderCosmeticsPicker();
+        });
+        grid.appendChild(more);
       }
-      animateGhost();
+      updateCosmeticsSelectionCount();
     }
 
-    function toggleGhostBuddy(enabled) {
-      ghostEnabled = Boolean(enabled);
-      const ghostButton = document.getElementById('btnGhost');
-      if (ghostButton) {
-        ghostButton.setAttribute('aria-pressed', String(ghostEnabled));
-        ghostButton.title = ghostEnabled ? 'Turn ghost cursor buddy off' : 'Turn ghost cursor buddy on';
-      }
-      if (enabled) {
-        ghostEl.style.display = 'block';
-        setTimeout(() => ghostEl.style.opacity = '1', 10);
+    function toggleCosmetic(type, cosmetic) {
+      const selected = type === 'paints' ? selectedCatalogPaints : selectedCatalogBadges;
+      const index = selected.findIndex(item => item.id === cosmetic.id);
+      if (index >= 0) {
+        selected.splice(index, 1);
       } else {
-        ghostEl.style.opacity = '0';
-        setTimeout(() => ghostEl.style.display = 'none', 300);
+        selected.push(cosmetic);
+        if (type === 'paints' && document.getElementById('selectPaintTarget').value === 'none') {
+          document.getElementById('selectPaintTarget').value = 'both';
+        }
       }
+      updateCard();
+      renderCosmeticsPicker();
     }
+
+    function clearCosmeticsSelection() {
+      selectedCatalogPaints = [];
+      selectedCatalogBadges = [];
+      updateCard();
+      renderCosmeticsPicker();
+    }
+
+    function updateCosmeticsSelectionCount() {
+      const paintCount = selectedCatalogPaints.length;
+      const badgeCount = selectedCatalogBadges.length;
+      const summary = `${paintCount} paint${paintCount === 1 ? '' : 's'}, ${badgeCount} badge${badgeCount === 1 ? '' : 's'}`;
+      document.getElementById('cosmeticsSelectionCount').textContent = summary;
+      document.getElementById('selectedCosmeticsSummary').textContent =
+        paintCount || badgeCount ? `Selected: ${summary}` : 'No 7TV cosmetics selected';
+    }
+
+    function openAiPopup() {
+      const popup = document.getElementById('aiPopup');
+      popup.hidden = false;
+      popup.setAttribute('aria-hidden', 'false');
+      requestAnimationFrame(() => popup.classList.add('open'));
+      popup.querySelector('button').focus();
+    }
+
+    function closeAiPopup(event) {
+      const popup = document.getElementById('aiPopup');
+      if (event && event.target !== popup) return;
+      popup.classList.remove('open');
+      popup.hidden = true;
+      popup.setAttribute('aria-hidden', 'true');
+      document.querySelector('.ai-note-btn').focus();
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !document.getElementById('aiPopup').hidden) {
+        closeAiPopup();
+      }
+      if (event.key === 'Escape' && !document.getElementById('cosmeticsPopup').hidden) {
+        closeCosmeticsPicker();
+      }
+      if (event.key === 'ArrowRight' && document.activeElement?.getAttribute('role') === 'tab' &&
+          document.activeElement.parentElement?.classList.contains('cosmetics-picker-tabs')) {
+        event.preventDefault();
+        setCosmeticsTab(cosmeticsTab === 'paints' ? 'badges' : 'paints');
+        document.getElementById(cosmeticsTab === 'paints' ? 'cosmeticsPaintTab' : 'cosmeticsBadgeTab').focus();
+      }
+      if (event.key === 'ArrowLeft' && document.activeElement?.getAttribute('role') === 'tab' &&
+          document.activeElement.parentElement?.classList.contains('cosmetics-picker-tabs')) {
+        event.preventDefault();
+        setCosmeticsTab(cosmeticsTab === 'paints' ? 'badges' : 'paints');
+        document.getElementById(cosmeticsTab === 'paints' ? 'cosmeticsPaintTab' : 'cosmeticsBadgeTab').focus();
+      }
+    });
 
     // Helper: HEX to RGBA
     function hexToRgba(hex, opacity) {
@@ -997,7 +1654,7 @@
     // Add Custom Badge
     function addCustomBadge() {
       const input = document.getElementById('inputBadgeUrl');
-      const url = input.value.trim();
+      const url = safeAssetUrl(input.value.trim());
       if (url) {
         customBadges.push(url);
         input.value = '';
@@ -1016,18 +1673,28 @@
     // Render Badges Control UI & Card Preview
     function renderBadgeListUI() {
       const listContainer = document.getElementById('badgeList');
-      listContainer.innerHTML = '';
+      listContainer.replaceChildren();
 
       customBadges.forEach((url, index) => {
         const item = document.createElement('div');
         item.className = 'badge-item';
-        item.innerHTML = `
-          <div class="badge-item-info">
-            <img src="${url}" alt="Badge" onerror="this.src='https://placehold.co/20x20/242831/fff?text=?'">
-            <span>${url}</span>
-          </div>
-          <button class="btn-remove-badge" onclick="removeBadge(${index})" title="Remove Badge"><i class="fa-solid fa-trash-can"></i></button>
-        `;
+        const info = document.createElement('div');
+        info.className = 'badge-item-info';
+        const image = document.createElement('img');
+        image.src = url;
+        image.alt = 'Badge';
+        image.onerror = () => { image.style.display = 'none'; };
+        const label = document.createElement('span');
+        label.textContent = url;
+        const remove = document.createElement('button');
+        remove.className = 'btn-remove-badge';
+        remove.type = 'button';
+        remove.title = 'Remove badge';
+        remove.setAttribute('aria-label', 'Remove badge');
+        remove.textContent = '×';
+        remove.addEventListener('click', () => removeBadge(index));
+        info.append(image, label);
+        item.append(info, remove);
         listContainer.appendChild(item);
       });
     }
@@ -1036,7 +1703,11 @@
       const container = document.getElementById('previewBadges');
       container.innerHTML = '';
 
-      customBadges.forEach(url => {
+      const allBadges = [
+        ...selectedCatalogBadges.map(badge => `https://cdn.7tv.app/badge/${encodeURIComponent(badge.id)}/4x.webp`),
+        ...customBadges
+      ];
+      allBadges.forEach(url => {
         const img = document.createElement('img');
         img.className = 'badge-icon';
         img.src = url;
@@ -1052,7 +1723,11 @@
       const message = document.getElementById('inputMessage').value || '';
       const userColor = document.getElementById('inputUserColor').value;
       const textColor = document.getElementById('inputTextColor').value;
-      const paintUrl = document.getElementById('inputPaintUrl').value.trim();
+      const paintInput = document.getElementById('inputPaintUrl');
+      const paintUrlValue = paintInput.value.trim();
+      const paintUrl = paintUrlValue ? safeAssetUrl(paintUrlValue) : '';
+      paintInput.setCustomValidity(paintUrlValue && !paintUrl ? 'Enter a valid http or https image URL.' : '');
+      paintInput.setAttribute('aria-invalid', String(Boolean(paintUrlValue && !paintUrl)));
       const paintTarget = document.getElementById('selectPaintTarget').value;
 
       const userEl = document.getElementById('previewUsername');
@@ -1070,25 +1745,41 @@
       msgEl.classList.remove('apply-7tv-paint');
       userEl.style.backgroundImage = 'none';
       msgEl.style.backgroundImage = 'none';
+      userEl.style.backgroundBlendMode = 'normal';
+      msgEl.style.backgroundBlendMode = 'normal';
+      userEl.style.filter = '';
+      msgEl.style.filter = '';
       userEl.style.color = userColor;
       msgEl.style.color = textColor;
 
-      // Apply 7TV Image Paint via CSS Background Clip
-      if (paintUrl && paintTarget !== 'none') {
-        const bgStyle = `url('${paintUrl}')`;
+      const paintLayers = [
+        ...selectedCatalogPaints,
+        ...(paintUrl ? [{ id: 'manual-paint', name: 'Custom image paint', function: 'URL', image_url: paintUrl }] : [])
+      ].map(paint => ({ paint, background: getCosmeticPaintCss(paint) })).filter(layer => layer.background);
 
+      if (paintLayers.length && paintTarget !== 'none') {
+        const backgroundImage = paintLayers.map(layer => layer.background).join(', ');
+        const paintFilter = getCosmeticPaintFilter(paintLayers.map(layer => layer.paint));
+        const blendMode = paintLayers.length > 1 ? paintLayers.map(() => 'screen').join(', ') : 'normal';
         if (paintTarget === 'username' || paintTarget === 'both') {
           userEl.classList.add('apply-7tv-paint');
-          userEl.style.backgroundImage = bgStyle;
+          userEl.style.backgroundImage = backgroundImage;
+          userEl.style.backgroundBlendMode = blendMode;
+          userEl.style.backgroundColor = 'transparent';
+          userEl.style.filter = paintFilter;
         }
 
         if (paintTarget === 'message' || paintTarget === 'both') {
           msgEl.classList.add('apply-7tv-paint');
-          msgEl.style.backgroundImage = bgStyle;
+          msgEl.style.backgroundImage = backgroundImage;
+          msgEl.style.backgroundBlendMode = blendMode;
+          msgEl.style.backgroundColor = 'transparent';
+          msgEl.style.filter = paintFilter;
         }
       }
 
       renderBadgesOnCard();
+      updateCosmeticsSelectionCount();
     }
 
     // Color Hex Syncing
@@ -1145,25 +1836,10 @@
       card.style.width = width + '%';
     }
 
-    // Modal Popup for "made with ai help"
-    function openAiPopup() {
-      document.getElementById('aiPopup').classList.add('open');
-    }
-
-    function closeAiPopup(e) {
-      if (e.target.id === 'aiPopup') {
-        document.getElementById('aiPopup').classList.remove('open');
-      }
-    }
-
-    function closeAiPopupDirect() {
-      document.getElementById('aiPopup').classList.remove('open');
-    }
-
     // Convert a cross-origin paint image to a data URL for reliable PNG export.
     async function imageUrlToDataUrl(url) {
       const response = await fetch(url, { mode: 'cors' });
-      if (!response.ok) throw new Error('Could not load the 7TV paint image.');
+      if (!response.ok) throw new Error('Could not load a paint image from 7TV.');
       const blob = await response.blob();
       return await new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1179,9 +1855,54 @@
       }[char]));
     }
 
-    // html2canvas does not consistently support background-clip:text. For export,
-    // render painted text as an SVG text mask so the paint can never become a rectangle.
-    function makePaintSvg(element, paintDataUrl) {
+    function svgPaintMarkup(paint, index, width, height) {
+      const paintFunction = String(paint.function || '').toUpperCase();
+      const id = `paint-${index}`;
+
+      if (paintFunction === 'URL' && paint.dataUrl) {
+        return `<pattern id="${id}" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><image href="${paint.dataUrl}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/></pattern>`;
+      }
+
+      const stops = Array.isArray(paint.stops) ? paint.stops : [];
+      if (stops.length && paintFunction === 'LINEAR_GRADIENT') {
+        const angle = (Number(paint.angle) || 0) * Math.PI / 180;
+        const dx = Math.sin(angle) * 50;
+        const dy = -Math.cos(angle) * 50;
+        const spread = paint.repeat ? ' spreadMethod="repeat"' : '';
+        const svgStops = stops.map(stop => {
+          const packed = Number(stop.color) >>> 0;
+          const r = (packed >>> 24) & 255;
+          const g = (packed >>> 16) & 255;
+          const b = (packed >>> 8) & 255;
+          const alpha = (packed & 255) / 255;
+          return `<stop offset="${Math.max(0, Math.min(1, Number(stop.at) || 0)) * 100}%" stop-color="rgb(${r},${g},${b})" stop-opacity="${alpha}"/>`;
+        }).join('');
+        return `<linearGradient id="${id}" x1="${50 - dx}%" y1="${50 - dy}%" x2="${50 + dx}%" y2="${50 + dy}%"${spread}>${svgStops}</linearGradient>`;
+      }
+
+      if (stops.length && paintFunction === 'RADIAL_GRADIENT') {
+        const spread = paint.repeat ? ' spreadMethod="repeat"' : '';
+        const svgStops = stops.map(stop => {
+          const packed = Number(stop.color) >>> 0;
+          const r = (packed >>> 24) & 255;
+          const g = (packed >>> 16) & 255;
+          const b = (packed >>> 8) & 255;
+          const alpha = (packed & 255) / 255;
+          return `<stop offset="${Math.max(0, Math.min(1, Number(stop.at) || 0)) * 100}%" stop-color="rgb(${r},${g},${b})" stop-opacity="${alpha}"/>`;
+        }).join('');
+        return `<radialGradient id="${id}" cx="50%" cy="50%" r="50%"${spread}>${svgStops}</radialGradient>`;
+      }
+
+      if (paint.color !== null && paint.color !== undefined && Number.isFinite(Number(paint.color))) {
+        const packed = Number(paint.color) >>> 0;
+        return `<linearGradient id="${id}"><stop stop-color="rgb(${(packed >>> 24) & 255},${(packed >>> 16) & 255},${(packed >>> 8) & 255})" stop-opacity="${(packed & 255) / 255}"/></linearGradient>`;
+      }
+      return '';
+    }
+
+    // html2canvas does not consistently support background-clip:text. Render each
+    // selected paint inside an SVG mask so exports preserve layered paints.
+    function makePaintSvg(element, paints) {
       const rect = element.getBoundingClientRect();
       const style = getComputedStyle(element);
       const width = Math.max(1, Math.ceil(rect.width));
@@ -1218,7 +1939,16 @@
       const textNodes = lines.map((line, index) =>
         `<text x="0" y="${baseline + index * lineHeight}" fill="white" font-family="${fontFamily}" font-size="${fontSize}px" font-weight="${fontWeight}">${escapeXml(line)}</text>`
       ).join('');
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs><pattern id="paint" width="${width}" height="${height}" patternUnits="userSpaceOnUse"><image href="${paintDataUrl}" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/></pattern><mask id="textMask"><rect width="100%" height="100%" fill="black"/>${textNodes.replace(/fill="white"/g, 'fill="white"')}</mask></defs><rect width="100%" height="100%" fill="url(#paint)" mask="url(#textMask)"/></svg>`;
+      const paintDefinitions = paints.map((paint, index) => svgPaintMarkup(paint, index, width, height));
+      const defs = paintDefinitions.join('');
+      const paintFilter = getCosmeticPaintFilter(paints);
+      const layers = paintDefinitions.map((definition, index) => {
+        const fill = definition ? `url(#paint-${index})` : 'transparent';
+        const blend = index ? ' style="mix-blend-mode:screen"' : '';
+        return `<rect width="100%" height="100%" fill="${fill}"${blend}/>`;
+      }).join('');
+      const filterStyle = paintFilter ? ` style="filter:${escapeXml(paintFilter)}"` : '';
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs>${defs}<mask id="textMask"><rect width="100%" height="100%" fill="black"/>${textNodes}</mask></defs><g mask="url(#textMask)"${filterStyle}>${layers}</g></svg>`;
       return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }
 
@@ -1231,12 +1961,19 @@
       btn.style.opacity = '0.7';
 
       try {
-        const paintUrl = document.getElementById('inputPaintUrl').value.trim();
         const paintTarget = document.getElementById('selectPaintTarget').value;
-        let paintDataUrl = null;
-        if (paintUrl && paintTarget !== 'none' && cardElement.querySelector('.apply-7tv-paint')) {
-          try { paintDataUrl = await imageUrlToDataUrl(paintUrl); }
-          catch (error) { console.warn('Could not prepare 7TV paint for export:', error); }
+        let paintLayers = [];
+        if (paintTarget !== 'none' && cardElement.querySelector('.apply-7tv-paint')) {
+          const paintInput = document.getElementById('inputPaintUrl').value.trim();
+          const manualUrl = paintInput ? safeAssetUrl(paintInput) : '';
+          paintLayers = [
+            ...selectedCatalogPaints,
+            ...(manualUrl ? [{ id: 'manual-paint', function: 'URL', image_url: manualUrl }] : [])
+          ];
+          paintLayers = await Promise.all(paintLayers.map(async paint => {
+            if (String(paint.function).toUpperCase() !== 'URL') return paint;
+            return { ...paint, dataUrl: await imageUrlToDataUrl(safeAssetUrl(paint.image_url)) };
+          }));
         }
 
         const canvas = await html2canvas(cardElement, {
@@ -1245,12 +1982,12 @@
           useCORS: true,
           logging: false,
           onclone: clonedDocument => {
-            if (!paintDataUrl) return;
+            if (!paintLayers.length) return;
             ['previewUsername', 'previewMessage'].forEach(id => {
               const original = document.getElementById(id);
               const clone = clonedDocument.getElementById(id);
               if (!original || !clone || !original.classList.contains('apply-7tv-paint')) return;
-              const svgUrl = makePaintSvg(original, paintDataUrl);
+              const svgUrl = makePaintSvg(original, paintLayers);
               const image = clonedDocument.createElement('img');
               image.src = svgUrl;
               image.alt = original.innerText || '';
@@ -1279,7 +2016,7 @@
       } catch (err) {
         console.error(copyToClipboard ? 'PNG copy error:' : 'PNG export error:', err);
         btn.innerHTML = originalText;
-        if (copyToClipboard) alert(err.message || 'Could not copy the image. Try downloading it instead.');
+        alert(err.message || (copyToClipboard ? 'Could not copy the image. Try downloading it instead.' : 'Could not export the image.'));
       } finally {
         btn.style.opacity = '1';
       }
