@@ -1,1 +1,2 @@
 This is just a cool app i created with my coding knowledge and help with ai because i suck at coding :) you can use it by visiting the website that i have here or just downloading the code, you can do whatever with it cause its mostly slop coded i just use it for convenience sake 
+<img width="1911" height="897" alt="image" src="https://github.com/user-attachments/assets/3072987b-3fc8-4b7d-a06c-0b843cbb8a0e" />
